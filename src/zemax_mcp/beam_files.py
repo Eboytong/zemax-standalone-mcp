@@ -129,7 +129,9 @@ def beam_power_metrics(path):
                 raise ZemaxError("INVALID_BEAM_FILE", "Non-finite POP power.")
             sums.append(subtotal)
             peak = max(peak, max(power))
-    total = sum(sums) * area
-    if not math.isfinite(total):
+    # Native POP ZBF stores power per sample. Irradiance is power / area.
+    total = sum(sums)
+    peak /= area
+    if not math.isfinite(total) or not math.isfinite(peak):
         raise ZemaxError("INVALID_BEAM_FILE", "Integrated power overflow.")
     return dict(integrated_power=total, peak_irradiance=peak)

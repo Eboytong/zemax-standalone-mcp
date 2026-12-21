@@ -11,7 +11,7 @@ def test_tolerancing_over_stdio():
     async def scenario():
         folder=run_dir("tolerancing")
         events=[]
-        params=StdioServerParameters(command=sys.executable,args=["-B","-m","zemax_mcp"],cwd=PROJECT_ROOT,env={"PYTHONUTF8":"1","ZEMAX_OUTPUT_DIR":str(folder)})
+        params=StdioServerParameters(command=sys.executable,args=["-B","-m","zemax_mcp"],cwd=PROJECT_ROOT,env={"ZEMAX_TOOL_MODE":"full","PYTHONPATH":str(PROJECT_ROOT/"src"),"PYTHONUTF8":"1","ZEMAX_OUTPUT_DIR":str(folder)})
         try:
             async with Client(params,read_timeout_seconds=120) as client:
                 async def call(name,args=None):

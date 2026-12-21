@@ -1,9 +1,9 @@
 # Windows发行包 / Windows distribution
 
-1.4.4 本地构建生成以下产物：
+1.4.5 本地构建生成以下产物：
 
-- `releases/1.4.4/zemax_standalone_mcp-1.4.4-py3-none-any.whl`
-- `releases/1.4.4/zemax-standalone-mcp-1.4.4-windows-x64.zip`
+- `releases/1.4.5/zemax_standalone_mcp-1.4.5-py3-none-any.whl`
+- `releases/1.4.5/zemax-standalone-mcp-1.4.5-windows-x64.zip`
 
 ZIP中只有一个同名顶层目录，包含`install.ps1`、`start.ps1`、`start-2026r1.ps1`、双语README、MIT LICENSE、`requirements/*.lock.txt`、`examples/config/mcp.config.example.json`、本指南和对应版本的 wheel。解压后进入顶层目录运行安装。安装需要访问Python包索引以取得锁定依赖。
 

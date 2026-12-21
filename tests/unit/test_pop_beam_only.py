@@ -37,8 +37,8 @@ def test_block_boundary_and_vector_power(tmp_path, pol):
     path = tmp_path / "field.zbf"
     n = 65539
     field(path, n, pol)
-    assert beam_power_metrics(path) == dict(peak_irradiance=25+4*pol,
-                                            integrated_power=(n-1+25+4*n*pol)/8)
+    assert beam_power_metrics(path) == dict(peak_irradiance=(25+4*pol)*8,
+                                            integrated_power=(n-1+25+4*n*pol))
     path.write_bytes(path.read_bytes()[:-1])
     with pytest.raises(ZemaxError):
         beam_power_metrics(path)
@@ -86,5 +86,5 @@ def test_beam_only_collector(tmp_path, monkeypatch):
     backend._start_task = start
     result = backend.run_pop(Pop(beam_only=True, x_sampling="S_4096x4096", beam_parameters={}))
     assert result["grids"] == [] and result["beam_metadata"]["nx"] == 3
-    assert result["metrics"]["integrated_power"] == 27/8
+    assert result["metrics"]["integrated_power"] == 27
     assert result["artifacts"][0]["kind"] == "beam"
