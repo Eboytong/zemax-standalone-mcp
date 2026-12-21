@@ -11,7 +11,7 @@ from tests.support.native import execute
 def test_common_workflow_contracts_over_stdio():
     async def work(e):
         status = await e.call('get_status')
-        assert status['server_version'] == '1.4.3' and status['capability_index_version'] >= 2
+        assert status['server_version'] == '1.4.4' and status['capability_index_version'] >= 2
         lens = Path.home() / 'Documents/Zemax/Samples/Sequential/Objectives/Cooke 40 degree field.zos'
         absent = e.folder / 'absent.zos'
         detail = await e.call('get_capabilities', dict(topic='dependencies', capability_id='tool:open_lens',

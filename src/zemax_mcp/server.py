@@ -477,7 +477,7 @@ def create_server(mode=None, bridge=None):
 
     @tool
     async def run_pop(request: Pop) -> ToolResponse:
-        """运行物理光学传播，保存实际采样、窗口、光束/模式与结果网格。"""
+        """运行 POP 物理光学传播。2048/4096 采样设置 beam_only=true，导出 ZBF 复场及指标，省略文本与网格。"""
         return await call("run_pop",request.model_dump())
 
     @tool

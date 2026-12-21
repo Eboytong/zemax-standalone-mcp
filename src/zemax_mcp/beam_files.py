@@ -2,6 +2,7 @@
 import itertools
 import math
 import struct
+from pathlib import Path
 from .files import input_path
 from .errors import ZemaxError
 
@@ -99,3 +100,36 @@ def iter_beam_samples(path,include_coordinates=False):
                     yield {key:(value if isinstance(value,str)or math.isfinite(value)else None)for key,value in row.items()}
     except (ValueError,StopIteration,UnicodeError,struct.error,RuntimeError)as exc:
         raise ZemaxError("INVALID_BEAM_FILE","复场数据无法读取。",path=str(path),reason=str(exc))from exc
+
+
+def beam_power_metrics(path):
+    """Reduce |Ex|² + |Ey|² in bounded blocks, using native ZBF length units."""
+    info = read_beam(path, 0, 1)
+    area = abs(info["dx"] * info["dy"])
+    if info["format"] != "zbf_binary" or not 0 < area < math.inf:
+        raise ZemaxError("INVALID_BEAM_FILE", "Expected binary ZBF with finite positive pixel area.")
+    n = info["total"]
+    peak = 0.0
+    sums = []
+    with Path(info["path"]).open("rb") as stream:
+        def block(offset, size):
+            stream.seek(196 + 16 * offset)
+            data = stream.read(16 * size)
+            if len(data) != 16 * size:
+                raise ZemaxError("INVALID_BEAM_FILE", "Truncated POP field.")
+            return [x*x + y*y for x, y in struct.iter_unpack("<dd", data)]
+
+        for start in range(0, n, 65536):
+            count = min(65536, n - start)
+            power = block(start, count)
+            if info["polarized"]:
+                power = [x+y for x, y in zip(power, block(n + start, count))]
+            subtotal = sum(power)
+            if not math.isfinite(subtotal):
+                raise ZemaxError("INVALID_BEAM_FILE", "Non-finite POP power.")
+            sums.append(subtotal)
+            peak = max(peak, max(power))
+    total = sum(sums) * area
+    if not math.isfinite(total):
+        raise ZemaxError("INVALID_BEAM_FILE", "Integrated power overflow.")
+    return dict(integrated_power=total, peak_irradiance=peak)

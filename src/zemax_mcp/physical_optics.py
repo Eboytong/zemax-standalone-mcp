@@ -7,7 +7,7 @@ from .errors import ZemaxError
 from .detectors import checked_setting,check_setting_value
 
 
-from .beam_files import read_beam
+from .beam_files import read_beam, beam_power_metrics
 from .pop_dll import parameter_names
 
 
@@ -88,6 +88,7 @@ class PhysicalOpticsMixin:
                     s.SetFiberParameterValue(i,value)
                     check_setting_value("fiber_parameter_"+str(i),value,s.GetFiberParameterValue(i))
             actual=scalar_settings(s)
+            actual["beam_only"]=req.beam_only
             actual["file_dependencies"]=[dict(role=role,path=path) for role,path in
                 (("beam",req.beam_file),("fiber",req.fiber_file)) if path is not None]
             actual["managed_input_files"]=[str(path) for path in copies]
@@ -96,7 +97,19 @@ class PhysicalOpticsMixin:
             actual["parameter_metadata"]={"beam":beam_query,"fiber":fiber_query if req.fiber_type else None}
         except Exception:self._release_owned(tool);raise
         def collect(task):
-            result=self._collect_general_analysis(task)
+            if req.beam_only:
+                native = unwrap(task["native"].GetResults())
+                if native is None:
+                    raise ZemaxError("ANALYSIS_FAILED", "Missing native POP result.")
+                messages = [dict(code=str(native.GetMessageAt(i).ErrorCode),
+                                 text=str(native.GetMessageAt(i).Text))
+                            for i in range(native.NumberOfMessages)]
+                if not native.IsValid:
+                    raise ZemaxError("ANALYSIS_FAILED", "Invalid POP result.", native_messages=messages)
+                result = dict(grids=[], series=[], artifacts=[], native_messages=messages,
+                              native_text_exported=False, beam_only=True, metrics_source="ZBF")
+            else:
+                result=self._collect_general_analysis(task)
             result["propagation_frame"]="plane perpendicular to chief ray; start before start surface, end after end surface"
             metrics={}
             if req.data_type=="Irradiance" and result["grids"]:
@@ -116,6 +129,8 @@ class PhysicalOpticsMixin:
                     info=read_beam(dest,0,1)
                     result["beam_metadata"]={k:v for k,v in info.items() if k!="rows"}
                     result["artifacts"].append(dict(kind="beam",path=str(dest)))
+                    if req.beam_only and req.data_type == "Irradiance":
+                        metrics.update(beam_power_metrics(dest))
                     if req.fiber_type:
                         metrics.update(receiver_efficiency=info["receiver_efficiency_raw"],system_efficiency=info["system_efficiency_raw"],total_coupling_efficiency=info["receiver_efficiency_raw"]*info["system_efficiency_raw"])
                 else:raise ZemaxError("EXPORT_FAILED","未找到原生输出光束文件。",requested=filename)
